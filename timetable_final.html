@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>時間割 | 今の授業</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2215%22%20fill%3D%22%23131a20%22%2F%3E%3Crect%20x%3D%2210%22%20y%3D%2215%22%20width%3D%2244%22%20height%3D%2239%22%20rx%3D%227%22%20fill%3D%22%231b302f%22%20stroke%3D%22%2379d5c5%22%20stroke-width%3D%223%22%2F%3E%3Cpath%20d%3D%22M10%2025h44%22%20stroke%3D%22%2379d5c5%22%20stroke-width%3D%223%22%2F%3E%3Cpath%20d%3D%22M22%209v12M42%209v12%22%20stroke%3D%22%2379d5c5%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M21%2035h7v7h-7zM36%2035h7v7h-7z%22%20fill%3D%22%2379d5c5%22%2F%3E%3C%2Fsvg%3E">
+<style>
+:root{color-scheme:dark;--bg:#0b0f13;--panel:#131a20;--panel2:#182129;--line:#293640;--text:#edf3f6;--muted:#91a0aa;--accent:#79d5c5}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Noto Sans JP",sans-serif;min-height:100vh}
+header{height:22px}
+main{max-width:1500px;margin:auto;padding:18px 22px 34px}
+.dashboard{display:grid;grid-template-columns:minmax(320px,1fr) minmax(270px,340px);gap:14px;align-items:stretch}
+.current{border:1px solid var(--line);background:var(--panel);border-radius:16px;padding:30px;min-height:260px;position:relative;overflow:hidden}
+.clock{position:absolute;right:26px;top:22px;text-align:right;font-variant-numeric:tabular-nums}
+#nowTime{font-size:clamp(22px,3vw,31px);font-weight:700;letter-spacing:.02em}
+#nowDate{font-size:12px;color:var(--muted);margin-top:2px}
+.eyebrow{font-size:11px;color:var(--accent);letter-spacing:.16em;font-weight:750}
+#currentSubject{font-size:clamp(38px,6vw,68px);font-weight:800;line-height:1.15;margin:42px 0 10px;letter-spacing:.01em;overflow-wrap:anywhere}
+#currentMeta{font-size:14px;color:#b5c2ca}
+.status{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:20px}
+.pill{border:1px solid #3a625e;background:#1b302f;padding:7px 12px;border-radius:7px;font-size:12px;color:#c8f4eb}
+#nextInfo{font-size:12px;color:var(--muted)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
+.actions a{display:inline-flex;align-items:center;justify-content:center;padding:10px 14px;border-radius:8px;text-decoration:none;font-weight:650;font-size:13px;color:#e9f3f5;background:#202d36;border:1px solid #3a4a55;transition:background .15s,border-color .15s}
+.actions a:hover{background:#2b3d47;border-color:#657b87}
+.actions a.loilo{background:#193a35;border-color:#397267;color:#c9f4e9}
+.actions a[hidden]{display:none!important}
+.today-panel{border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:18px}
+.today-title{font-size:15px;font-weight:700;margin:0 0 12px;color:#dce6eb}
+.today-list{display:grid;gap:6px}
+.today-item{display:grid;grid-template-columns:42px 1fr;gap:10px;align-items:center;padding:9px 10px;border:1px solid transparent;border-radius:8px;background:var(--panel2)}
+.today-item.active{border-color:#4d9388;background:#1b302f}
+.today-item .pnum{font-size:11px;color:var(--muted)}
+.today-item .sname{font-size:13px;font-weight:650}
+.today-item.past{opacity:.42}
+.section-title{display:flex;align-items:baseline;justify-content:space-between;margin:22px 2px 10px}
+.section-title h2{font-size:16px;font-weight:700;margin:0;color:#dce6eb}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:13px;background:var(--panel); }
+table{border-collapse:separate;border-spacing:0;width:100%;min-width:740px;table-layout:fixed}
+thead th{height:48px;background:#182129;font-size:15px;font-weight:700;color:#b9c6cd}
+th,td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);text-align:center}
+tr>*:last-child{border-right:0}tbody tr:last-child>*{border-bottom:0}
+.corner,.time{width:112px;background:#151e25}
+.time{padding:6px 4px}
+.period{font-size:15px;font-weight:750;margin-bottom:3px}
+.hours{font-size:10px;color:var(--muted);white-space:nowrap}
+td{height:68px;padding:5px;transition:background .15s}
+.subject{font-size:clamp(12px,1.2vw,16px);font-weight:650;overflow-wrap:anywhere}
+.jp{background:#291d22}.science{background:#1c2924}.math{background:#1c2530}.english{background:#25212e}.art{background:#20262b}.pe{background:#2a291f}.sd{background:#1b2a2c}.empty{background:#11171c;color:#657078}
+td.active{outline:2px solid var(--accent);outline-offset:-2px;background:#24403c;filter:none}
+th.today{color:var(--accent);background:#20312f}
+tr.current-row th.time{color:var(--accent)}
+@media(max-width:850px){.dashboard{grid-template-columns:1fr}.today-panel{order:2}.current{min-height:250px}}
+@media(max-width:700px){main{padding:10px 10px 22px}.current{border-radius:12px;padding:22px 18px}.clock{right:17px;top:15px}.corner,.time{width:96px}.hours{font-size:9px}thead th{height:44px;font-size:14px}td{height:62px}#currentSubject{margin-top:48px}}
+@media print{body{background:white;color:black}.current{break-inside:avoid}.table-wrap{box-shadow:none}thead th,.corner,.time{background:#eee!important;color:#111!important}td{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+
+.subject-link{display:block;color:inherit;text-decoration:none;cursor:pointer}
+td.has-loilo{cursor:pointer}
+td.has-loilo:hover{background:#263a3b}
+.subject-link:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:3px}
+</style>
+</head>
+<body>
+<header></header>
+<main>
+<div class="dashboard">
+ <section class="current" aria-live="polite">
+  <div class="clock"><div id="nowTime">--:--:--</div><div id="nowDate">----</div></div>
+  <div class="eyebrow" id="statusLabel">NOW CLASS</div>
+  <div id="currentSubject">読み込み中…</div>
+  <div id="currentMeta">現在時刻を確認しています</div>
+  <div class="status"><span class="pill" id="periodPill">--限</span><span id="nextInfo"></span></div>
+  <div class="actions">
+   <a href="https://platform.classi.jp/group2/?year=2026" target="_blank" rel="noopener noreferrer">Classiを開く ↗</a>
+   <a id="loiloButton" class="loilo" href="#" target="_blank" rel="noopener noreferrer" hidden>ロイロを開く ↗</a>
+  </div>
+ </section>
+ <aside class="today-panel">
+  <h2 class="today-title">今日の時間割</h2>
+  <div class="today-list" id="todayList"></div>
+ </aside>
+</div>
+<div class="section-title"><h2>週間時間割</h2></div>
+<div class="table-wrap">
+<table aria-label="週間時間割">
+<thead><tr><th class="corner"></th><th data-day="1">月</th><th data-day="2">火</th><th data-day="3">水</th><th data-day="4">木</th><th data-day="5">金</th><th data-day="6">土</th></tr></thead>
+<tbody id="schedule"></tbody>
+</table>
+</div>
+</main>
+<script>
+"use strict";
+const periods=[
+ {n:1,start:"08:45",end:"09:35",label:"08:45 - 09:35"},
+ {n:2,start:"09:45",end:"10:35",label:"09:45 - 10:35"},
+ {n:3,start:"10:45",end:"11:35",label:"10:45 - 11:35"},
+ {n:4,start:"11:45",end:"12:35",label:"11:45 - 12:35"},
+ {n:5,start:"13:20",end:"14:05",label:"13:20 - 14:05"},
+ {n:6,start:"14:15",end:"15:05",label:"14:15 - 15:05"}
+];
+const lessons=[
+ [["国語甲","jp"],["理科1（地学）","science"],["国語乙","jp"],["SD","sd"],["理科2","science"],["体育","pe"]],
+ [["音楽","art"],["技術","art"],["数甲","math"],["LHR","art"],["英語α","english"],["地理","science"]],
+ [["数乙","math"],["英語α","english"],["英語β","english"],["SD","sd"],["体育","pe"],["国語乙","jp"]],
+ [["美術","art"],["歴史","art"],["ランゲージ","art"],["書写","art"],["体育","pe"],["国語甲","jp"]],
+ [["理科2","science"],["数乙","math"],["家庭","art"],["英語β","english"],["IT","art"],["GC","art"]],
+ [["歴史","art"],["数学甲","math"],["地理","science"],["理科1","science"],["","empty"],["","empty"]]
+];
+const loiloLinks={
+ "国語甲":"https://loilonote.app/_/13639088/1437007029",
+ "国語乙":"https://loilonote.app/_/14265319/1434715806",
+ "数甲":"https://loilonote.app/_/14118369/1432087517",
+ "数学甲":"https://loilonote.app/_/14118369/1432087517",
+ "数乙":"https://loilonote.app/_/13611618/1422823775",
+ "数学乙":"https://loilonote.app/_/13611618/1422823775",
+ "物理":"https://loilonote.app/_/14403106/1436996621",
+ "地学":"https://loilonote.app/_/13882169/1418581591",
+ "理科1（地学）":"https://loilonote.app/_/13882169/1418581591",
+ "理科1":"https://loilonote.app/_/13882169/1418581591",
+ "理科2":"https://loilonote.app/_/14249015/1427036285",
+ "歴史":"https://loilonote.app/_/13806316/1424586193",
+ "地理":"https://loilonote.app/_/14026583/1422013866",
+ "英語α":"https://loilonote.app/_/14044664/1437005719",
+ "英語β":"https://loilonote.app/_/14044664/1437005719",
+ "英語":"https://loilonote.app/_/14044664/1437005719",
+ "美術":"https://loilonote.app/_/14234389/1424977217",
+ "ランゲージ":"https://loilonote.app/_/14311368/1437018505",
+ "LHR":"https://loilonote.app/_/13030938/1421528947",
+ "HR":"https://loilonote.app/_/13030938/1421528947",
+ "音楽":"https://loilonote.app/_/14397456/1437019723",
+ "家庭":"https://loilonote.app/_/13865220/1427780594",
+ "家庭科":"https://loilonote.app/_/13865220/1427780594"
+};
+const days=["日","月","火","水","木","金","土"];
+const $=id=>document.getElementById(id);
+function mins(s){const parts=s.split(":").map(Number);return parts[0]*60+parts[1]}
+function fmtRemain(ms){const sec=Math.max(0,Math.floor(ms/1000));const m=Math.floor(sec/60),s=sec%60;return `${m}分${String(s).padStart(2,"0")}秒`}
+function isoWeekKey(date){
+ const d=new Date(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate()));
+ const day=d.getUTCDay()||7;d.setUTCDate(d.getUTCDate()+4-day);
+ const year=d.getUTCFullYear();const start=new Date(Date.UTC(year,0,1));
+ return {year,week:Math.ceil((((d-start)/86400000)+1)/7)};
+}
+function applyAlternatingSubjects(date){
+ const key=isoWeekKey(date);const offset=(key.year-2026)*53+(key.week-50);
+ const languageWeek=((offset%2)+2)%2===0;
+ lessons[3][2]=languageWeek?["ランゲージ","art"]:["書写","art"];
+ lessons[3][3]=languageWeek?["ランゲージ","art"]:["書写","art"];
+ lessons[4][4]=languageWeek?["GC","art"]:["IT","art"];
+ lessons[4][5]=languageWeek?["GC","art"]:["IT","art"];
+}
+function setLoiloLink(subject){
+ const button=$("loiloButton");const url=loiloLinks[subject];
+ if(url){button.href=url;button.hidden=false;}else{button.hidden=true;button.removeAttribute("href");}
+}
+function renderTable(today,activePeriod){
+ const body=$("schedule");body.innerHTML="";
+ periods.forEach((p,r)=>{
+  const tr=document.createElement("tr");if(activePeriod===r)tr.classList.add("current-row");
+  const th=document.createElement("th");th.className="time";
+  const period=document.createElement("div");period.className="period";period.textContent=p.n;
+  const hours=document.createElement("div");hours.className="hours";hours.textContent=p.label;
+  th.append(period,hours);tr.append(th);
+  for(let d=1;d<=6;d++){
+   const td=document.createElement("td");const item=lessons[d-1][r];const name=item[0],cls=item[1];
+   td.className=cls+(name?"":" empty");
+   if(name){
+    const url=loiloLinks[name];
+    if(url){
+     const link=document.createElement("a");
+     link.className="subject subject-link";
+     link.href=url;
+     link.target="_blank";
+     link.rel="noopener noreferrer";
+     link.textContent=name;
+     link.setAttribute("aria-label",name+"のロイロノートを開く");
+     td.append(link);
+     td.classList.add("has-loilo");
+    }else{
+     const span=document.createElement("span");span.className="subject";span.textContent=name;td.append(span);
+    }
+   }
+   if(d===today&&r===activePeriod)td.classList.add("active");
+   tr.append(td);
+  }
+  body.append(tr);
+ });
+ document.querySelectorAll("thead th[data-day]").forEach(th=>th.classList.toggle("today",Number(th.dataset.day)===today));
+}
+function renderToday(day,activePeriod,current){
+ const list=$("todayList");list.innerHTML="";
+ if(day===0){const item=document.createElement("div");item.className="today-item";item.textContent="今日は授業がありません";list.append(item);return;}
+ lessons[day-1].forEach((lesson,index)=>{
+  if(day===6&&index>=4)return;
+  const item=document.createElement("div");item.className="today-item";
+  if(index===activePeriod)item.classList.add("active");
+  else if(current>=mins(periods[index].end))item.classList.add("past");
+  const p=document.createElement("span");p.className="pnum";p.textContent=`${index+1}限`;
+  const name=document.createElement("span");name.className="sname";name.textContent=lesson[0]||"授業なし";
+  item.append(p,name);list.append(item);
+ });
+}
+function update(){
+ const now=new Date();applyAlternatingSubjects(now);
+ const day=now.getDay();const time=now.toLocaleTimeString("ja-JP",{hour12:false});
+ const date=now.toLocaleDateString("ja-JP",{year:"numeric",month:"long",day:"numeric",weekday:"long"});
+ $("nowTime").textContent=time;$("nowDate").textContent=date;
+ const current=now.getHours()*60+now.getMinutes()+now.getSeconds()/60;
+ const idx=periods.findIndex(p=>current>=mins(p.start)&&current<mins(p.end));
+ let nextIdx=periods.findIndex(p=>mins(p.start)>current);
+ const afterSaturday=day===6&&current>=mins("12:35");
+ if(day===0||afterSaturday)nextIdx=-1;
+ if(day===0||afterSaturday){
+  $("statusLabel").textContent="NO CLASS";
+  $("currentSubject").textContent=day===0?"今日は日曜日":"今日の授業は終了";
+  $("currentMeta").textContent=day===0?"授業の予定はありません":"土曜日の授業は4限までです";
+  $("periodPill").textContent="放課後";$("nextInfo").textContent="";setLoiloLink("");
+ }else if(day>=1&&day<=6&&idx>=0){
+  const name=lessons[day-1][idx][0];
+  $("statusLabel").textContent="NOW CLASS";
+  $("currentSubject").textContent=name||"授業なし";
+  $("currentMeta").textContent=`${days[day]}曜日・${idx+1}限　${periods[idx].start} - ${periods[idx].end}`;
+  $("periodPill").textContent=`${idx+1}限`;
+  $("nextInfo").textContent=`終了まで ${fmtRemain((mins(periods[idx].end)-current)*60000)}`;
+  setLoiloLink(name);
+ }else{
+  const isBefore=nextIdx>=0;
+  $("statusLabel").textContent=isBefore?"UP NEXT":"SCHOOL TIME";
+  if(isBefore){
+   const p=periods[nextIdx];const name=lessons[day-1][nextIdx][0];
+   const breakName=current<mins("08:45")?"始業前":current>=mins("12:35")&&current<mins("13:20")?"昼休み":"休み時間";
+   $("currentSubject").textContent=breakName;
+   $("currentMeta").textContent=`次は ${nextIdx+1}限「${name||"授業なし"}」`;
+   $("periodPill").textContent=`${p.start} 開始`;
+   $("nextInfo").textContent=`開始まで ${fmtRemain((mins(p.start)-current)*60000)}`;
+   setLoiloLink("");
+  }else{
+   $("currentSubject").textContent=current<mins("08:45")?"登校前":"放課後";
+   $("currentMeta").textContent="現在は授業時間外です";
+   $("periodPill").textContent="授業なし";$("nextInfo").textContent="";setLoiloLink("");
+  }
+ }
+ renderTable(day,idx);renderToday(day,idx,current);
+}
+try{update();window.setInterval(update,1000);}catch(error){$("currentSubject").textContent="表示エラー";$("currentMeta").textContent=String(error);console.error(error);}
+</script>
+</body>
+</html>
